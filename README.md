@@ -2,7 +2,7 @@
 
 Online rooster voor de vrijwillige schippers van het Spaarneveer in Haarlem.
 
-- **Pagina:** https://henicolai.github.io/spaarneveer-schippers/ (ook ingebed op spaarneveer.nl)
+- **Pagina:** https://rooster.spaarneveer.nl (ook ingebed op spaarneveer.nl; het oude adres henicolai.github.io/spaarneveer-schippers stuurt door)
 - **Beheer:** Henk Nicolai – hnicolai@gmail.com
 
 ## Hoe het in elkaar zit

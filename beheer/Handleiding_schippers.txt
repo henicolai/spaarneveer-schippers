@@ -1,12 +1,14 @@
 SPAARNEVEER – HANDLEIDING SCHIPPERSROOSTER
 ==========================================
 
-Adres:  https://henicolai.github.io/spaarneveer-schippers/
+Adres:  https://rooster.spaarneveer.nl   (ook via spaarneveer.nl)
 Code:   (de schipperscode krijg je van de beheerder)
 
 Tip: zet de pagina op het beginscherm van je telefoon.
   iPhone (Safari):  deelknop  >  "Zet op beginscherm"
   Android (Chrome): menu ⋮  >  "Toevoegen aan startscherm"
+Je krijgt dan een icoontje "Spaarneveer" (een pont) dat het rooster
+opent als een app. Daarin vul je één keer je naam en de code in.
 
 
 1. DE EERSTE KEER
@@ -15,6 +17,12 @@ Tip: zet de pagina op het beginscherm van je telefoon.
 - Kies bij "Ik ben" je eigen naam.
 - Vul de schipperscode in en tik op OK.
 Je telefoon onthoudt dit; de volgende keer hoeft het niet opnieuw.
+
+Gebruikte je eerder het oude adres (henicolai.github.io/...)? Dat
+stuurt vanzelf door naar rooster.spaarneveer.nl. Op het nieuwe adres
+kies je wel één keer opnieuw je naam en vul je de code in. Had je het
+icoontje al op je beginscherm? Zet het dan opnieuw vanaf het nieuwe
+adres.
 
 
 2. ROOSTER BEKIJKEN
@@ -28,6 +36,8 @@ Je telefoon onthoudt dit; de volgende keer hoeft het niet opnieuw.
     oranje, doorgestreept = ter overname aangeboden
     roze "open plek"      = schipper gezocht
     rode naam      = overgenomen / gewijzigd t.o.v. het vaarrooster
+- Oranje balk bovenin "Vandaag geen vaart" = de pont vaart die dag
+  niet (met de reden erbij, bijv. onderhoud).
 - Tabblad "Mijn diensten": al jouw komende diensten op een rij.
 
 

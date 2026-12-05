@@ -2,7 +2,7 @@ SPAARNEVEER – HANDLEIDING VOOR BEHEERDERS
 =========================================
 Vertrouwelijk: alleen voor beheerders. Niet doorsturen naar de ploeg.
 
-Adres:        https://henicolai.github.io/spaarneveer-schippers/
+Adres:        https://rooster.spaarneveer.nl   (ook via spaarneveer.nl)
 Schipperscode: (krijg je van de beheerder)
 Beheercode:    (krijg je persoonlijk van de beheerder – nooit delen)
 
@@ -37,7 +37,7 @@ wijzigen, gebruik dan altijd ✎.
 
 3. ROOSTER MAKEN OF AANPASSEN  (tabblad "Rooster maken")
 --------------------------------------------------------
-- Kies de periode ("Tot en met").
+- Kies de periode ("Van" en "Tot en met").
 - "Nieuw concept (patroon laatste 2 weken)": vult de nieuwe periode
   met hetzelfde patroon als de laatste twee weken.
 - "Bestaand rooster bewerken": past het huidige rooster aan.
@@ -45,7 +45,10 @@ wijzigen, gebruik dan altijd ✎.
   een nieuwe schipper.
 - Pont vaart niet (onderhoud, feestdag, ijs)? Vul bij die dag de reden
   in bij "Geen vaart? Reden". Die dag staat dan als "geen vaart" in
-  het rooster en telt niet mee in de vergoedingen.
+  het rooster en telt niet mee in de vergoedingen. Bovenin de
+  pagina staat die dag een oranje balk "Vandaag geen vaart: <reden>".
+  Dit kan ook achteraf: zet "Van" en "Tot en met" op dezelfde datum,
+  kies "Bestaand rooster bewerken", vul de reden in en sla op.
 - "Opslaan in rooster" zet het concept definitief in het rooster.
   "Concept weggooien" gooit het concept weg; er verandert dan niets.
 - Bij opslaan gaan er geen e-mails uit.
@@ -134,6 +137,11 @@ blijft gewoon kloppen. De volgende dag werkt het weer.
 -----------------------
 - Pagina:  GitHub-repository henicolai/spaarneveer-schippers,
            bestand index.html (GitHub Pages).
+- Adres:   rooster.spaarneveer.nl. Bij TransIP staat een DNS-record
+           rooster  CNAME  henicolai.github.io.  en in de repository
+           het bestand CNAME. Het oude adres
+           henicolai.github.io/spaarneveer-schippers stuurt door.
+- Icoon:   map icons/ en manifest.json in de repository.
 - Op spaarneveer.nl (Weebly) staat de pagina via een iframe.
 - Opslag en e-mail: Google Apps Script "Spaarneveer schippersrooster"
   (Drive van hnicolai@gmail.com), als web-app voor "Iedereen".
