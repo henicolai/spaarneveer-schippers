@@ -10,7 +10,7 @@
 const SCHIPPERSCODE = 'VUL_HIER_DE_SCHIPPERSCODE_IN';   // code die alle schippers krijgen
 const BEHEERCODE    = 'VUL_HIER_DE_BEHEERCODE_IN';  // alleen voor de beheerder
 
-const PAGINA_URL = 'https://henicolai.github.io/spaarneveer-schippers/';
+const PAGINA_URL = 'https://rooster.spaarneveer.nl/';
 const BEHEERDER_EMAIL = 'hnicolai@gmail.com';   // afzender/ontvanger van de mails (schippers in BCC)
 const TAB_WIJZ = 'Wijzigingen';
 const TAB_BER  = 'Mededelingen';
