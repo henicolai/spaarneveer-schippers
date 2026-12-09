@@ -1469,6 +1469,99 @@ $("#xlsx").onclick = async () => {
   toast("Rooster gedownload (overgenomen diensten in rood).");
 };
 
+/* ---------- Beheer: schipper vervangen (bulk, geen e-mail) ---------- */
+let bvItems = [];
+(function(){
+  const sec = $("#maker"); if (!sec) return;
+  const inp = "font:inherit;padding:8px;border:1px solid var(--line);border-radius:10px";
+  const lab = "display:grid;gap:4px;font-size:.85rem;color:var(--muted)";
+  const c = document.createElement("div"); c.className = "card"; c.style.marginBottom = "14px";
+  c.innerHTML = "<h3>Schipper vervangen</h3>" +
+    "<p class='empty' style='margin:0 0 8px;font-size:.85rem'>Vervang een schipper in een hele periode in één keer. Er gaan geen e-mails uit.</p>" +
+    "<div style='display:flex;gap:10px;flex-wrap:wrap;align-items:end'>" +
+    "<label style='" + lab + "'>Wie eruit<select id='bvvan' style='" + inp + "'></select></label>" +
+    "<label style='" + lab + "'>Wie erin<select id='bvnaar' style='" + inp + "'></select></label>" +
+    "<label style='" + lab + "'>Van<input type='date' id='bvd1' style='" + inp + "'></label>" +
+    "<label style='" + lab + "'>Tot en met<input type='date' id='bvd2' style='" + inp + "'></label></div>" +
+    "<div id='bvdagen' style='display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:.85rem'></div>" +
+    "<div id='bvdiensten' style='display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.85rem'></div>" +
+    "<div class='row' style='justify-content:flex-start;flex-wrap:wrap'><button class='pill' id='bvtoon'>Toon diensten</button><button class='act' id='bvdoe' disabled>Doorvoeren</button></div>" +
+    "<div id='bvlijst' style='margin-top:8px;font-size:.85rem'></div>";
+  const first = sec.querySelector(".card"); if (first) first.after(c); else sec.prepend(c);
+  const vink = (box, items) => items.forEach(([v, t]) => {
+    const l = document.createElement("label"); l.style.cssText = "display:flex;gap:5px;align-items:center";
+    const i = document.createElement("input"); i.type = "checkbox"; i.value = v; i.checked = true; i.onchange = bvReset;
+    l.append(i, document.createTextNode(t)); box.append(l);
+  });
+  vink($("#bvdagen"), [["1","ma"],["2","di"],["3","wo"],["4","do"],["5","vr"],["6","za"],["0","zo"]]);
+  vink($("#bvdiensten"), [["1","Dienst 1"],["2","Dienst 2"],["3","Dienst 3"]]);
+  ["#bvvan","#bvnaar","#bvd1","#bvd2"].forEach(s => $(s).onchange = bvReset);
+  $("#bvtoon").onclick = bvZoek;
+  $("#bvdoe").onclick = bvDoe;
+})();
+function bvReset(){ bvItems = []; $("#bvdoe").disabled = true; $("#bvlijst").innerHTML = ""; }
+function bvVul(){
+  const vul = (sel, extra) => {
+    const oud = sel.value; sel.innerHTML = "";
+    extra.concat(NAMEN.map(n => [n, n])).forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.append(o); });
+    if ([...sel.options].some(o => o.value === oud)) sel.value = oud;
+  };
+  vul($("#bvvan"), [["", "— kies —"]]);
+  vul($("#bvnaar"), [["", "— open plek —"]]);
+  if (!$("#bvd1").value) $("#bvd1").value = iso(today0());
+  if (!$("#bvd2").value) $("#bvd2").value = DATES[DATES.length - 1];
+}
+const _renderMakerBv = renderMaker;
+renderMaker = function(){ _renderMakerBv(); bvVul(); };
+function bvZoek(){
+  const van = $("#bvvan").value, naar = $("#bvnaar").value, d1 = $("#bvd1").value, d2 = $("#bvd2").value;
+  const box = $("#bvlijst"); bvReset();
+  if (!van){ box.textContent = "Kies wie eruit gaat."; return; }
+  if (van === naar){ box.textContent = "Kies twee verschillende namen."; return; }
+  if (!d1 || !d2 || d1 > d2){ box.textContent = "Kies een geldige periode."; return; }
+  const dagen = [...$("#bvdagen").querySelectorAll("input:checked")].map(i => Number(i.value));
+  const diensten = [...$("#bvdiensten").querySelectorAll("input:checked")].map(i => i.value);
+  const botsing = [];
+  DATES.forEach(ds => {
+    if (ds < d1 || ds > d2 || geenVaart(ds)) return;
+    if (dagen.indexOf(fromIso(ds).getDay()) < 0) return;
+    POS.forEach(pos => {
+      if (diensten.indexOf(pos[0]) < 0 || eff(ds, pos) !== van) return;
+      if (naar && eff(ds, partner(pos)) === naar) botsing.push([ds, pos]); else bvItems.push([ds, pos]);
+    });
+  });
+  const regel = ([ds, pos]) => { const d = fromIso(ds); return cap(dagNaam(d)) + " " + fmtDate(d) + " – dienst " + pos[0]; };
+  let html = "";
+  if (!bvItems.length) html = "<p>Geen diensten gevonden voor " + van + " in deze periode.</p>";
+  else html = "<p><b>" + bvItems.length + " dienst" + (bvItems.length === 1 ? "" : "en") + "</b> van " + van + " gaan naar " + (naar || "open plek") + ":</p><ul style='margin:4px 0 0;padding-left:18px;max-height:220px;overflow:auto'>" + bvItems.map(x => "<li>" + regel(x) + "</li>").join("") + "</ul>";
+  if (botsing.length) html += "<p style='color:#b42318;margin-top:8px'>Overgeslagen (" + naar + " staat daar al op de andere plek): " + botsing.map(regel).join(", ") + "</p>";
+  box.innerHTML = html;
+  $("#bvdoe").disabled = !bvItems.length;
+}
+async function bvDoe(){
+  if (!bvItems.length || busy) return;
+  const van = $("#bvvan").value, naar = $("#bvnaar").value;
+  if (!confirm(bvItems.length + " dienst(en) van " + van + " naar " + (naar || "open plek") + " zetten? Er gaan geen e-mails uit.")) return;
+  busy = true; $("#bvdoe").disabled = true; $("#bvtoon").disabled = true;
+  let goed = 0, fout = 0, laatste = null;
+  for (let i = 0; i < bvItems.length; i++){
+    const [ds, pos] = bvItems[i], key = ds + "_" + pos, w = wijz[key];
+    $("#bvlijst").innerHTML = "<p>Bezig: " + (i + 1) + " van " + bvItems.length + "…</p>";
+    const body = (naar === base(ds, pos))
+      ? {actie: "wis", code, sleutel: key, verwacht: w ? (w.naam || "") : null}
+      : {actie: "zet", naam: naar, aangeboden: false, vorige: van, stil: true, code, sleutel: key, verwacht: w ? (w.naam || "") : null};
+    try{
+      const r = await api(body);
+      if (r && r.ok){ goed++; laatste = r; if (r.wijzigingen) apply(r); } else fout++;
+    }catch(e){ fout++; }
+  }
+  busy = false; $("#bvtoon").disabled = false;
+  if (laatste) apply(laatste);
+  bvItems = [];
+  $("#bvlijst").innerHTML = "<p><b>Klaar:</b> " + goed + " dienst(en) aangepast" + (fout ? ", " + fout + " niet gelukt (probeer opnieuw)" : "") + ".</p>";
+  toast("Schipper vervangen: " + goed + " dienst(en), zonder e-mail.");
+}
+
 /* ---------- start ---------- */
 applyName();
 laad();
