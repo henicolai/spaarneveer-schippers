@@ -131,8 +131,10 @@ function verwerkWachtrij() {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const sh = wachtSheet_(); const v = sh.getDataRange().getValues();
-    if (v.length < 2) return;
-    sh.getRange(2, 1, v.length - 1, v[0].length).clearContent();
+    const ov = overnameSheet_().getDataRange().getValues();
+    const heeftRij = rows => rows.slice(1).some(r => r[0]);
+    if (!heeftRij(v) && !heeftRij(ov)) return;
+    if (v.length > 1) sh.getRange(2, 1, v.length - 1, v[0].length).clearContent();
     const wijz = {};
     wijzSheet_().getDataRange().getValues().slice(1).forEach(r => { if (r[0]) wijz[String(r[0])] = { naam: String(r[1] || ''), aangeboden: r[2] === true || r[2] === 'TRUE' }; });
     const groepen = {};
@@ -145,7 +147,46 @@ function verwerkWachtrij() {
       if (groepen[g].keys.indexOf(key) < 0) groepen[g].keys.push(key);
     });
     Object.keys(groepen).forEach(g => stuurAanbodBundel_(groepen[g].naam, groepen[g].aan, groepen[g].keys.sort()));
+    verwerkOvernames_(wijz);
   } finally { lock.releaseLock(); }
+}
+// ---- Overnamemails bundelen (zelfde 5-minutenronde) ----
+const overnameSheet_ = () => sheet_('Overnames', ['sleutel', 'naam', 'vorige', 'alleen', 'tijd']);
+function inOvernameRij_(key, naam, vorigeNaam, alleen) {
+  overnameSheet_().appendRow([key, naam, vorigeNaam || '', alleen || '', new Date()]);
+}
+function verwerkOvernames_(wijz) {
+  const sh = overnameSheet_(); const v = sh.getDataRange().getValues();
+  if (!v.slice(1).some(r => r[0])) return;
+  sh.getRange(2, 1, v.length - 1, v[0].length).clearContent();
+  const groepen = {};
+  v.slice(1).forEach(r => {
+    const key = String(r[0] || ''), naam = String(r[1] || ''), vorige = String(r[2] || ''), alleen = String(r[3] || '');
+    const w = wijz[key];
+    if (!key || !w || w.aangeboden || w.naam !== naam) return;   // intussen weer gewijzigd
+    const g = naam + '|' + alleen;
+    (groepen[g] = groepen[g] || { naam, alleen, items: [] });
+    if (!groepen[g].items.some(x => x.key === key)) groepen[g].items.push({ key, vorige });
+  });
+  Object.keys(groepen).forEach(g => stuurOvernameBundel_(groepen[g].naam, groepen[g].alleen, groepen[g].items.sort((a, b) => a.key < b.key ? -1 : 1)));
+}
+function stuurOvernameBundel_(naam, alleen, items) {
+  if (items.length === 1) return stuurOvernameMail_(items[0].key, naam, items[0].vorige, alleen);
+  try {
+    const lijst = alleen ? adresVan_(alleen) : mailOntvangers_(naam);
+    if (!lijst.length) return;
+    if (MailApp.getRemainingDailyQuota() < lijst.length) { console.warn('Mailquotum op, geen overnamebundel voor ' + naam); return; }
+    const regels = items.map(x => '- ' + dienstTekst_(x.key) + (x.vorige ? ' (van ' + x.vorige + ')' : '')).join('\n');
+    MailApp.sendEmail({
+      to: BEHEERDER_EMAIL,
+      bcc: lijst.join(','),
+      subject: 'Spaarneveer: ' + items.length + ' diensten overgenomen – ' + naam,
+      body: naam + ' heeft deze diensten overgenomen:\n\n' + regels + '\n\n' +
+            'Deze diensten zijn niet meer beschikbaar; je hoeft niets te doen.\n' + PAGINA_URL + '\n\n' +
+            '(Geen mail meer ontvangen? Laat het de beheerder weten.)',
+      name: 'Spaarneveer schippersrooster'
+    });
+  } catch (err) { console.error('Overnamebundel mislukt: ' + err); }
 }
 function stuurAanbodBundel_(naam, aan, keys) {
   if (keys.length === 1) return stuurAanbodMail_(keys[0], naam, aan);
@@ -215,7 +256,7 @@ function doPost(e) {
         if (!stil && req.aangeboden && !wasAangeboden) gemaild = inWachtrij_(key, naam, aan);
         const vorigeNaam = idx > 0 ? String(rows[idx][1] || '') : '';
         const nogInWachtrij = wasAangeboden && !req.aangeboden ? uitWachtrij_(key) : false;   // aanbod was nog niet gemaild
-        if (!stil && !nogInWachtrij && wasAangeboden && !req.aangeboden && naam && naam !== vorigeNaam) stuurOvernameMail_(key, naam, vorigeNaam, vorigAan ? vorigeNaam : '');
+        if (!stil && !nogInWachtrij && wasAangeboden && !req.aangeboden && naam && naam !== vorigeNaam) inOvernameRij_(key, naam, vorigeNaam, vorigAan ? vorigeNaam : '');
       }
       return json_(Object.assign(lees_(), { gemaild }));
     }
