@@ -75,15 +75,30 @@ function mailOntvangers_(behalveNaam) {
     .filter(r => r[1] && String(r[1]).includes('@') && String(r[2] || 'ja').toLowerCase() !== 'nee' && String(r[0]) !== behalveNaam)
     .map(r => String(r[1]).trim());
 }
+function ontvangerNamen_(behalveNaam) {
+  return schippersSheet_().getDataRange().getValues().slice(1)
+    .filter(r => r[1] && String(r[1]).includes('@') && String(r[2] || 'ja').toLowerCase() !== 'nee' && String(r[0]) !== behalveNaam)
+    .map(r => String(r[0]).trim());
+}
+// Eén collega: rechtstreeks Aan die collega (zichtbaar in Verzonden). Iedereen: Aan beheerder, schippers in BCC, met namenlijst onderaan.
+function verstuur_(lijst, eenPersoon, behalveNaam, opts) {
+  if (eenPersoon) {
+    opts.to = lijst.join(',');
+  } else {
+    const namen = ontvangerNamen_(behalveNaam);
+    opts.to = BEHEERDER_EMAIL;
+    opts.bcc = lijst.join(',');
+    opts.body += '\n\nVerstuurd aan ' + namen.length + ' schippers: ' + namen.join(', ');
+  }
+  MailApp.sendEmail(opts);
+}
 function stuurAanbodMail_(key, naam, aan) {
   try {
     const lijst = aan ? adresVan_(aan) : mailOntvangers_(naam);
     if (!lijst.length) return 0;
     if (MailApp.getRemainingDailyQuota() < lijst.length) { console.warn('Mailquotum op, geen mail voor ' + key); return -1; }
     const wat = dienstTekst_(key);
-    MailApp.sendEmail({
-      to: BEHEERDER_EMAIL,
-      bcc: lijst.join(','),
+    verstuur_(lijst, aan, naam, {
       subject: 'Spaarneveer: dienst ter overname – ' + wat,
       body: (aan ? 'Hoi ' + aan + ',\n\n' + naam + ' kan niet varen en vraagt of jij deze dienst wilt overnemen:\n\n' : naam + ' kan niet varen en biedt deze dienst ter overname aan:\n\n') + wat + '\n\n' +
             'Kun jij? Tik op deze link en dan op Overnemen:\n' + PAGINA_URL + '#d-' + key + '\n\n' +
@@ -100,9 +115,7 @@ function stuurOvernameMail_(key, naam, vorigeNaam, alleen) {
     if (!lijst.length) return;
     if (MailApp.getRemainingDailyQuota() < lijst.length) { console.warn('Mailquotum op, geen overnamemail voor ' + key); return; }
     const wat = dienstTekst_(key);
-    MailApp.sendEmail({
-      to: BEHEERDER_EMAIL,
-      bcc: lijst.join(','),
+    verstuur_(lijst, alleen, naam, {
       subject: 'Spaarneveer: dienst overgenomen – ' + wat,
       body: naam + ' heeft deze dienst overgenomen' + (vorigeNaam ? ' van ' + vorigeNaam : '') + ':\n\n' + wat + '\n\n' +
             'De dienst is niet meer beschikbaar; je hoeft niets te doen.\n' + PAGINA_URL + '#d-' + key + '\n\n' +
@@ -177,9 +190,7 @@ function stuurOvernameBundel_(naam, alleen, items) {
     if (!lijst.length) return;
     if (MailApp.getRemainingDailyQuota() < lijst.length) { console.warn('Mailquotum op, geen overnamebundel voor ' + naam); return; }
     const regels = items.map(x => '- ' + dienstTekst_(x.key) + (x.vorige ? ' (van ' + x.vorige + ')' : '')).join('\n');
-    MailApp.sendEmail({
-      to: BEHEERDER_EMAIL,
-      bcc: lijst.join(','),
+    verstuur_(lijst, alleen, naam, {
       subject: 'Spaarneveer: ' + items.length + ' diensten overgenomen – ' + naam,
       body: naam + ' heeft deze diensten overgenomen:\n\n' + regels + '\n\n' +
             'Deze diensten zijn niet meer beschikbaar; je hoeft niets te doen.\n' + PAGINA_URL + '\n\n' +
@@ -195,9 +206,7 @@ function stuurAanbodBundel_(naam, aan, keys) {
     if (!lijst.length) return 0;
     if (MailApp.getRemainingDailyQuota() < lijst.length) { console.warn('Mailquotum op, geen bundelmail voor ' + naam); return -1; }
     const regels = keys.map(k => '- ' + dienstTekst_(k) + '\n  ' + PAGINA_URL + '#d-' + k).join('\n\n');
-    MailApp.sendEmail({
-      to: BEHEERDER_EMAIL,
-      bcc: lijst.join(','),
+    verstuur_(lijst, aan, naam, {
       subject: 'Spaarneveer: ' + keys.length + ' diensten ter overname – ' + naam,
       body: (aan ? 'Hoi ' + aan + ',\n\n' + naam + ' kan niet varen en vraagt of jij deze diensten wilt overnemen:\n\n' : naam + ' kan niet varen en biedt deze diensten ter overname aan:\n\n') + regels + '\n\n' +
             'Kun jij er een of meer? Tik op de link en dan op Overnemen.\n\n' +
