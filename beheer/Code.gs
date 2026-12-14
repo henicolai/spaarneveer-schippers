@@ -113,7 +113,7 @@ function stuurOvernameMail_(key, naam, vorigeNaam, alleen) {
   try {
     const lijst = alleen ? adresVan_(alleen) : mailOntvangers_(naam);
     if (!lijst.length) return;
-    if (MailApp.getRemainingDailyQuota() < lijst.length) { console.warn('Mailquotum op, geen overnamemail voor ' + key); return; }
+    if (MailApp.getRemainingDailyQuota() < lijst.length) { console.warn('Mailquotum op, overnamemail blijft wachten: ' + key); return -1; }
     const wat = dienstTekst_(key);
     verstuur_(lijst, alleen, naam, {
       subject: 'Spaarneveer: dienst overgenomen – ' + wat,
@@ -159,7 +159,11 @@ function verwerkWachtrij() {
       (groepen[g] = groepen[g] || { naam, aan, keys: [] });
       if (groepen[g].keys.indexOf(key) < 0) groepen[g].keys.push(key);
     });
-    Object.keys(groepen).forEach(g => stuurAanbodBundel_(groepen[g].naam, groepen[g].aan, groepen[g].keys.sort()));
+    Object.keys(groepen).forEach(g => {
+      const gr = groepen[g];
+      if (stuurAanbodBundel_(gr.naam, gr.aan, gr.keys.sort()) === -1)   // mail-limiet: volgende ronde opnieuw proberen
+        gr.keys.forEach(k => sh.appendRow([k, gr.naam, gr.aan, new Date()]));
+    });
     verwerkOvernames_(wijz);
   } finally { lock.releaseLock(); }
 }
@@ -181,14 +185,18 @@ function verwerkOvernames_(wijz) {
     (groepen[g] = groepen[g] || { naam, alleen, items: [] });
     if (!groepen[g].items.some(x => x.key === key)) groepen[g].items.push({ key, vorige });
   });
-  Object.keys(groepen).forEach(g => stuurOvernameBundel_(groepen[g].naam, groepen[g].alleen, groepen[g].items.sort((a, b) => a.key < b.key ? -1 : 1)));
+  Object.keys(groepen).forEach(g => {
+    const gr = groepen[g];
+    if (stuurOvernameBundel_(gr.naam, gr.alleen, gr.items.sort((a, b) => a.key < b.key ? -1 : 1)) === -1)   // mail-limiet: volgende ronde opnieuw
+      gr.items.forEach(x => sh.appendRow([x.key, gr.naam, x.vorige, gr.alleen, new Date()]));
+  });
 }
 function stuurOvernameBundel_(naam, alleen, items) {
   if (items.length === 1) return stuurOvernameMail_(items[0].key, naam, items[0].vorige, alleen);
   try {
     const lijst = alleen ? adresVan_(alleen) : mailOntvangers_(naam);
     if (!lijst.length) return;
-    if (MailApp.getRemainingDailyQuota() < lijst.length) { console.warn('Mailquotum op, geen overnamebundel voor ' + naam); return; }
+    if (MailApp.getRemainingDailyQuota() < lijst.length) { console.warn('Mailquotum op, overnamebundel blijft wachten: ' + naam); return -1; }
     const regels = items.map(x => '- ' + dienstTekst_(x.key) + (x.vorige ? ' (van ' + x.vorige + ')' : '')).join('\n');
     verstuur_(lijst, alleen, naam, {
       subject: 'Spaarneveer: ' + items.length + ' diensten overgenomen – ' + naam,
@@ -267,7 +275,9 @@ function doPost(e) {
         const nogInWachtrij = wasAangeboden && !req.aangeboden ? uitWachtrij_(key) : false;   // aanbod was nog niet gemaild
         if (!stil && !nogInWachtrij && wasAangeboden && !req.aangeboden && naam && naam !== vorigeNaam) inOvernameRij_(key, naam, vorigeNaam, vorigAan ? vorigeNaam : '');
       }
-      return json_(Object.assign(lees_(), { gemaild }));
+      let mailLimiet = false;
+      try { if (gemaild > 0 && MailApp.getRemainingDailyQuota() < gemaild) mailLimiet = true; } catch (e) {}
+      return json_(Object.assign(lees_(), { gemaild, mailLimiet }));
     }
     if (req.actie === 'rooster' && beheer) {
       const dagen = req.dagen || {};
