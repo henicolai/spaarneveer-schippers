@@ -1562,6 +1562,37 @@ async function bvDoe(){
   toast("Schipper vervangen: " + goed + " dienst(en), zonder e-mail.");
 }
 
+/* ---------- Hint als je (nog) niet kunt overnemen ---------- */
+(function(){
+  const st = document.createElement("style");
+  st.textContent = ".loghint{font:inherit;font-size:.78rem;color:var(--sig,#c2570c);background:none;border:1px dashed currentColor;border-radius:8px;padding:3px 8px;cursor:pointer;white-space:nowrap}";
+  document.head.append(st);
+})();
+const _actionsHint = actions;
+actions = function(ds, pos){
+  const lijst = _actionsHint(ds, pos);
+  if (lijst.length || ds < iso(today0()) || geenVaart(ds)) return lijst;
+  const w = wijz[ds + "_" + pos], naam = eff(ds, pos);
+  const aangeboden = !!(w && w.aangeboden), open = !naam;
+  if (!aangeboden && !open) return lijst;
+  const b = document.createElement("button"); b.className = "loghint";
+  if (!canAct()){
+    b.textContent = "Log in om " + (open ? "in te vullen" : "over te nemen");
+    b.title = "Kies bovenaan bij Ik ben je naam en vul de schipperscode in";
+    b.onclick = () => {
+      const bar = document.querySelector(".me-bar"); if (bar) bar.scrollIntoView({block: "center"});
+      const doel = !myName ? $("#ikben") : $("#codein"); if (doel) setTimeout(() => doel.focus(), 300);
+    };
+    return [b];
+  }
+  if (aangeboden && w.aan && w.aan !== myName && naam !== myName){
+    b.textContent = "Alleen voor " + w.aan; b.disabled = true; b.style.cursor = "default";
+    b.title = "Deze dienst is alleen aan " + w.aan + " aangeboden";
+    return [b];
+  }
+  return lijst;
+};
+
 /* ---------- start ---------- */
 applyName();
 laad();
