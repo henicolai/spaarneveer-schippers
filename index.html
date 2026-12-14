@@ -1593,6 +1593,14 @@ actions = function(ds, pos){
   return lijst;
 };
 
+/* ---------- Melding als het mail-limiet van Google bereikt is ---------- */
+const _apiLimiet = api;
+api = async function(body){
+  const r = await _apiLimiet(body);
+  if (r && r.mailLimiet) setTimeout(() => toast("Let op: het dagelijkse mail-limiet is bereikt. De mail gaat automatisch uit zodra er weer ruimte is (meestal binnen een dag)."), 2600);
+  return r;
+};
+
 /* ---------- start ---------- */
 applyName();
 laad();
