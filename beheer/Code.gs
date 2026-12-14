@@ -66,19 +66,22 @@ function dienstTekst_(key) {
 function adresVan_(naam) {
   const norm = v => String(v || '').trim().toLowerCase();
   const rijen = schippersSheet_().getDataRange().getValues().slice(1);
-  const r = rijen.find(x => norm(x[0]) === norm(naam) && String(x[1] || '').includes('@'));
+  const r = rijen.find(x => norm(x[0]) === norm(naam) && geldigAdres_(x[1]));
   if (!r) console.warn('Geen e-mailadres gevonden voor ' + naam + '. Namen in tab Schippers: ' + rijen.map(x => '[' + x[0] + '|' + (String(x[1] || '').includes('@') ? 'mail' : 'geen') + ']').join(' '));
   return r ? [String(r[1]).trim()] : [];
 }
-function mailOntvangers_(behalveNaam) {
+// Een ongeldig adres (bv. met een spatie) laat de hele mail mislukken: zulke adressen overslaan en melden.
+const geldigAdres_ = a => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(String(a || '').trim());
+function ontvangerRijen_(behalveNaam) {
   return schippersSheet_().getDataRange().getValues().slice(1)
     .filter(r => r[1] && String(r[1]).includes('@') && String(r[2] || 'ja').toLowerCase() !== 'nee' && String(r[0]) !== behalveNaam)
-    .map(r => String(r[1]).trim());
+    .filter(r => geldigAdres_(r[1]) || (console.warn('Ongeldig e-mailadres overgeslagen voor ' + r[0] + ': ' + r[1]), false));
+}
+function mailOntvangers_(behalveNaam) {
+  return ontvangerRijen_(behalveNaam).map(r => String(r[1]).trim());
 }
 function ontvangerNamen_(behalveNaam) {
-  return schippersSheet_().getDataRange().getValues().slice(1)
-    .filter(r => r[1] && String(r[1]).includes('@') && String(r[2] || 'ja').toLowerCase() !== 'nee' && String(r[0]) !== behalveNaam)
-    .map(r => String(r[0]).trim());
+  return ontvangerRijen_(behalveNaam).map(r => String(r[0]).trim());
 }
 // Eén collega: rechtstreeks Aan die collega (zichtbaar in Verzonden). Iedereen: Aan beheerder, schippers in BCC, met namenlijst onderaan.
 function verstuur_(lijst, eenPersoon, behalveNaam, opts) {
