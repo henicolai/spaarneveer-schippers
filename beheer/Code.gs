@@ -144,12 +144,52 @@ function uitWachtrij_(key) {
   if (rest.length) sh.getRange(2, 1, rest.length, v[0].length).setValues(rest);
   return true;
 }
+// ---- Logboek van alle wijzigingen + dagelijks overzicht voor de beheerder ----
+const logSheet_ = () => sheet_('Logboek', ['tijd', 'sleutel', 'wijziging']);
+function log_(key, tekst) {
+  try { logSheet_().appendRow([new Date(), key || '', tekst]); } catch (e) { console.error('Logboek mislukt: ' + e); }
+}
+// Naam uit het vaarrooster (tab Rooster) voor een dienst, bv. 2026-12-15_2b
+function roosterNaam_(key) {
+  try {
+    const [ds, pos] = key.split('_');
+    const kol = (Number(pos[0]) - 1) * 2 + (pos[1] === 'a' ? 0 : 1);
+    const tz = Session.getScriptTimeZone();
+    const r = roosterSheet_().getDataRange().getValues().slice(1).find(x => x[0] && (x[0] instanceof Date ? Utilities.formatDate(x[0], tz, 'yyyy-MM-dd') : String(x[0]).replace(/^'/, '')) === ds);
+    return r ? String(r[1 + kol] || '') : '';
+  } catch (e) { return ''; }
+}
+// Elke ochtend na 7.00 uur (eerste ronde van verwerkWachtrij) een overzicht van alle wijzigingen sinds het vorige overzicht.
+function dagOverzicht_() {
+  const props = PropertiesService.getScriptProperties();
+  const tz = Session.getScriptTimeZone(), nu = new Date();
+  const vandaag = Utilities.formatDate(nu, tz, 'yyyy-MM-dd');
+  if (Number(Utilities.formatDate(nu, tz, 'H')) < 7 || props.getProperty('overzichtDatum') === vandaag) return;
+  const vanaf = Number(props.getProperty('overzichtTot') || 0);
+  const rijen = logSheet_().getDataRange().getValues().slice(1)
+    .filter(r => r[0] instanceof Date && r[0].getTime() > vanaf && r[0].getTime() <= nu.getTime());
+  if (rijen.length) {
+    if (MailApp.getRemainingDailyQuota() < 1) return;   // volgende ronde opnieuw
+    const regels = rijen.map(r => '- ' + Utilities.formatDate(r[0], tz, 'd-M HH:mm') + '  ' +
+      (r[1] ? dienstTekst_(String(r[1])) + ' (' + String(r[1]).slice(-2) + '): ' : '') + r[2]).join('\n');
+    MailApp.sendEmail({
+      to: BEHEERDER_EMAIL,
+      subject: 'Spaarneveer: dagoverzicht wijzigingen (' + rijen.length + ')',
+      body: 'Wijzigingen in het schippersrooster sinds het vorige overzicht:\n\n' + regels +
+            '\n\nRechtstreekse wijzigingen in de Sheet staan hier niet bij.\n' + PAGINA_URL,
+      name: 'Spaarneveer schippersrooster'
+    });
+  }
+  props.setProperty('overzichtTot', String(nu.getTime()));
+  props.setProperty('overzichtDatum', vandaag);
+}
 function verwerkWachtrij() {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const sh = wachtSheet_(); const v = sh.getDataRange().getValues();
     const ov = overnameSheet_().getDataRange().getValues();
     const heeftRij = rows => rows.slice(1).some(r => r[0]);
+    try { dagOverzicht_(); } catch (e) { console.error('Dagoverzicht mislukt: ' + e); }
     if (!heeftRij(v) && !heeftRij(ov)) return;
     if (v.length > 1) sh.getRange(2, 1, v.length - 1, v[0].length).clearContent();
     const wijz = {};
@@ -266,8 +306,11 @@ function doPost(e) {
         return json_({ ok: false, fout: 'Deze dienst is net door iemand anders gewijzigd. Ververs de pagina.', ...lees_() });
       }
       let gemaild = null;
+      const via = beheer ? ' (via beheer)' : '';
       if (req.actie === 'wis') {
         if (idx > 0) sh.deleteRow(idx + 1);
+        const terug = roosterNaam_(key);
+        log_(key, (huidig || '?') + ' verwijderd, terug naar rooster: ' + (terug || 'open plek') + via);
       } else {
         const naam = String(req.naam || '').slice(0, 40);
         const wasAangeboden = idx > 0 && (rows[idx][2] === true || rows[idx][2] === 'TRUE');
@@ -280,6 +323,14 @@ function doPost(e) {
         const vorigeNaam = idx > 0 ? String(rows[idx][1] || '') : '';
         const nogInWachtrij = wasAangeboden && !req.aangeboden ? uitWachtrij_(key) : false;   // aanbod was nog niet gemaild
         if (!stil && !nogInWachtrij && wasAangeboden && !req.aangeboden && naam && naam !== vorigeNaam) inOvernameRij_(key, naam, vorigeNaam, vorigAan ? vorigeNaam : '');
+        const was = idx > 0 ? vorigeNaam : roosterNaam_(key);
+        const reden = String(req.reden || '').trim();
+        let tekst;
+        if (req.aangeboden && !wasAangeboden) tekst = naam + (aan ? ' vraagt ' + aan + ' de dienst over te nemen' : ' biedt de dienst aan iedereen aan') + (reden ? ' (mededeling: ' + reden + ')' : '');
+        else if (wasAangeboden && !req.aangeboden && naam === vorigeNaam) tekst = naam + ' trekt het aanbod in';
+        else if (wasAangeboden && !req.aangeboden) tekst = naam + ' neemt over van ' + vorigeNaam;
+        else tekst = (naam || 'leeg') + ' ingevuld (was: ' + (was || 'open plek') + ')';
+        log_(key, tekst + via + (stil ? ', zonder mail' : ''));
       }
       let mailLimiet = false;
       try { if (gemaild > 0 && MailApp.getRemainingDailyQuota() < gemaild) mailLimiet = true; } catch (e) {}
@@ -302,6 +353,8 @@ function doPost(e) {
         if (idx[ds]) sh.getRange(idx[ds], 1, 1, 8).setValues([rij]); else nieuw.push(rij);
       });
       if (nieuw.length) sh.getRange(sh.getLastRow() + 1, 1, nieuw.length, 8).setValues(nieuw);
+      const ds_ = Object.keys(dagen).sort();
+      if (ds_.length) log_('', 'Rooster bijgewerkt via beheer: ' + ds_.length + ' dag(en), ' + ds_[0] + ' t/m ' + ds_[ds_.length - 1]);
       return json_(lees_());
     }
     if (req.actie === 'schippers' && beheer) {
@@ -337,6 +390,7 @@ function doPost(e) {
         for (let i = 1; i < v.length; i++) kol.forEach(k => { if (k < v[i].length && String(v[i][k]).trim() === oud) { sh.getRange(i + 1, k + 1).setValue(nieuw); n++; } });
         aantal[tab] = n;
       });
+      log_('', 'Naam ' + oud + ' overal vervangen door ' + nieuw + ' (via beheer)');
       return json_(Object.assign(lees_(), { hernoemd: aantal }));
     }
     if (req.actie === 'verwijderschipper' && beheer) {
@@ -344,6 +398,7 @@ function doPost(e) {
       const naam = String(req.naam || '').trim(); if (!naam) return json_({ ok: false, fout: 'Naam nodig' });
       const sh = schippersSheet_(); const v = sh.getDataRange().getValues(); let n = 0;
       for (let i = v.length - 1; i >= 1; i--) if (String(v[i][0]).trim() === naam) { sh.deleteRow(i + 1); n++; }
+      if (n) log_('', 'Schipper ' + naam + ' verwijderd uit tab Schippers (via beheer)');
       return json_(Object.assign(lees_(), { verwijderd: n }));
     }
     if (req.actie === 'bericht' && beheer) {
