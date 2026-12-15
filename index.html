@@ -1601,6 +1601,24 @@ api = async function(body){
   return r;
 };
 
+/* ---------- Overdragen: optionele mededeling (reden) in de mail ---------- */
+let redenVoorMail = "";
+const _writeReden = write;
+write = function(ds, pos, data, okMsg){
+  if (data && data.aangeboden === true && !data.stil && !offered(ds, pos) && !busy){
+    const r = window.prompt("Mededeling voor de mail (bijvoorbeeld de reden). Mag leeg blijven:", "");
+    if (r === null){ toast("Overdragen geannuleerd."); renderAll(); return; }
+    redenVoorMail = r.trim().slice(0, 300);
+  }
+  return _writeReden(ds, pos, data, okMsg);
+};
+const _apiReden = api;
+api = function(body){
+  if (body && body.actie === "zet" && body.aangeboden === true && redenVoorMail) body.reden = redenVoorMail;
+  redenVoorMail = "";
+  return _apiReden(body);
+};
+
 /* ---------- start ---------- */
 applyName();
 laad();

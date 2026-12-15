@@ -95,7 +95,7 @@ function verstuur_(lijst, eenPersoon, behalveNaam, opts) {
   }
   MailApp.sendEmail(opts);
 }
-function stuurAanbodMail_(key, naam, aan) {
+function stuurAanbodMail_(key, naam, aan, reden) {
   try {
     const lijst = aan ? adresVan_(aan) : mailOntvangers_(naam);
     if (!lijst.length) return 0;
@@ -104,6 +104,7 @@ function stuurAanbodMail_(key, naam, aan) {
     verstuur_(lijst, aan, naam, {
       subject: 'Spaarneveer: dienst ter overname – ' + wat,
       body: (aan ? 'Hoi ' + aan + ',\n\n' + naam + ' kan niet varen en vraagt of jij deze dienst wilt overnemen:\n\n' : naam + ' kan niet varen en biedt deze dienst ter overname aan:\n\n') + wat + '\n\n' +
+            (reden ? 'Mededeling van ' + naam + ': ' + reden + '\n\n' : '') +
             'Kun jij? Tik op deze link en dan op Overnemen:\n' + PAGINA_URL + '#d-' + key + '\n\n' +
             '(Wie het eerst overneemt, vaart. Geen mail meer ontvangen? Laat het de beheerder weten.)',
       name: 'Spaarneveer schippersrooster'
@@ -128,9 +129,9 @@ function stuurOvernameMail_(key, naam, vorigeNaam, alleen) {
   } catch (err) { console.error('Overnamemail mislukt: ' + err); }
 }
 // ---- Wachtrij: aanbiedingen bundelen (elke 5 minuten één mail per aanbieder) ----
-const wachtSheet_ = () => sheet_('Wachtrij', ['sleutel', 'naam', 'aan', 'tijd']);
-function inWachtrij_(key, naam, aan) {
-  wachtSheet_().appendRow([key, naam, aan || '', new Date()]);
+const wachtSheet_ = () => sheet_('Wachtrij', ['sleutel', 'naam', 'aan', 'tijd', 'reden']);
+function inWachtrij_(key, naam, aan, reden) {
+  wachtSheet_().appendRow([key, naam, aan || '', new Date(), reden || '']);
   const lijst = aan ? adresVan_(aan) : mailOntvangers_(naam);
   return lijst.length;
 }
@@ -155,17 +156,18 @@ function verwerkWachtrij() {
     wijzSheet_().getDataRange().getValues().slice(1).forEach(r => { if (r[0]) wijz[String(r[0])] = { naam: String(r[1] || ''), aangeboden: r[2] === true || r[2] === 'TRUE' }; });
     const groepen = {};
     v.slice(1).forEach(r => {
-      const key = String(r[0] || ''), naam = String(r[1] || ''), aan = String(r[2] || '');
+      const key = String(r[0] || ''), naam = String(r[1] || ''), aan = String(r[2] || ''), reden = String(r[4] || '');
       const w = wijz[key];
       if (!key || !w || !w.aangeboden || w.naam !== naam) return;   // intussen ingetrokken of overgenomen
       const g = naam + '|' + aan;
-      (groepen[g] = groepen[g] || { naam, aan, keys: [] });
+      (groepen[g] = groepen[g] || { naam, aan, keys: [], redenen: {} });
       if (groepen[g].keys.indexOf(key) < 0) groepen[g].keys.push(key);
+      if (reden) groepen[g].redenen[key] = reden;
     });
     Object.keys(groepen).forEach(g => {
       const gr = groepen[g];
-      if (stuurAanbodBundel_(gr.naam, gr.aan, gr.keys.sort()) === -1)   // mail-limiet: volgende ronde opnieuw proberen
-        gr.keys.forEach(k => sh.appendRow([k, gr.naam, gr.aan, new Date()]));
+      if (stuurAanbodBundel_(gr.naam, gr.aan, gr.keys.sort(), gr.redenen) === -1)   // mail-limiet: volgende ronde opnieuw proberen
+        gr.keys.forEach(k => sh.appendRow([k, gr.naam, gr.aan, new Date(), gr.redenen[k] || '']));
     });
     verwerkOvernames_(wijz);
   } finally { lock.releaseLock(); }
@@ -210,13 +212,14 @@ function stuurOvernameBundel_(naam, alleen, items) {
     });
   } catch (err) { console.error('Overnamebundel mislukt: ' + err); }
 }
-function stuurAanbodBundel_(naam, aan, keys) {
-  if (keys.length === 1) return stuurAanbodMail_(keys[0], naam, aan);
+function stuurAanbodBundel_(naam, aan, keys, redenen) {
+  redenen = redenen || {};
+  if (keys.length === 1) return stuurAanbodMail_(keys[0], naam, aan, redenen[keys[0]]);
   try {
     const lijst = aan ? adresVan_(aan) : mailOntvangers_(naam);
     if (!lijst.length) return 0;
     if (MailApp.getRemainingDailyQuota() < lijst.length) { console.warn('Mailquotum op, geen bundelmail voor ' + naam); return -1; }
-    const regels = keys.map(k => '- ' + dienstTekst_(k) + '\n  ' + PAGINA_URL + '#d-' + k).join('\n\n');
+    const regels = keys.map(k => '- ' + dienstTekst_(k) + (redenen[k] ? '\n  Mededeling: ' + redenen[k] : '') + '\n  ' + PAGINA_URL + '#d-' + k).join('\n\n');
     verstuur_(lijst, aan, naam, {
       subject: 'Spaarneveer: ' + keys.length + ' diensten ter overname – ' + naam,
       body: (aan ? 'Hoi ' + aan + ',\n\n' + naam + ' kan niet varen en vraagt of jij deze diensten wilt overnemen:\n\n' : naam + ' kan niet varen en biedt deze diensten ter overname aan:\n\n') + regels + '\n\n' +
@@ -273,7 +276,7 @@ function doPost(e) {
         const rij = [key, naam, !!req.aangeboden, String(req.vorige || '').slice(0, 40), Date.now(), aan];
         if (idx > 0) sh.getRange(idx + 1, 1, 1, 6).setValues([rij]); else sh.appendRow(rij);
         const stil = beheer && req.stil === true;   // beheerwijziging zonder e-mail
-        if (!stil && req.aangeboden && !wasAangeboden) gemaild = inWachtrij_(key, naam, aan);
+        if (!stil && req.aangeboden && !wasAangeboden) gemaild = inWachtrij_(key, naam, aan, String(req.reden || '').trim().slice(0, 300));
         const vorigeNaam = idx > 0 ? String(rows[idx][1] || '') : '';
         const nogInWachtrij = wasAangeboden && !req.aangeboden ? uitWachtrij_(key) : false;   // aanbod was nog niet gemaild
         if (!stil && !nogInWachtrij && wasAangeboden && !req.aangeboden && naam && naam !== vorigeNaam) inOvernameRij_(key, naam, vorigeNaam, vorigAan ? vorigeNaam : '');
