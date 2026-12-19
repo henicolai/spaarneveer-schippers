@@ -317,6 +317,8 @@
 <script>
 /* Vaarrooster Spaarneveer — per datum: [1a,1b,2a,2b,3a,3b]. Lege string = open plek. */
 const ROOSTER_BRON = "Vaarrooster okt–dec 2026, bijgewerkt 28-sep-2026";
+/* Afwijkende diensttijden per datum: "dienst1;dienst2;dienst3", leeg = standaard, "-" = dienst vervalt */
+const TIJDEN = {"2026-12-26":"-;12.00-14.00;14.00-16.00"};
 const GEEN_VAART = {"2026-10-02":"Onderhoud","2026-10-03":"Onderhoud","2026-10-04":"Onderhoud","2026-12-25":"Eerste kerstdag — geen vaart"};
 const ROOSTER = {"2026-10-01":["Elja","Joost","Arnout","Jan O","Josh","Han"],"2026-10-02":["","","","","",""],"2026-10-03":["","","","","",""],"2026-10-04":["","","","","",""],"2026-10-05":["Pim","Paul Sam","Wim","Ton","Han","Henk S"],"2026-10-06":["Rob","Yvonne","Henk N","Hendrik","Joost","Tineke"],"2026-10-07":["Popko","Pim","Leon","Elja","Josh","Bram"],"2026-10-08":["Elja","Joost","Arnout","Jan O","Josh","Han"],"2026-10-09":["Durk-J","Frank","Jan O","","Hendrik","Gerard"],"2026-10-10":["Paul Sam","Yvonne","Sander","Arnout","Doris","Leon"],"2026-10-11":["Henk S","Bram","Paul Str","JeroenB","Pim","Tineke"],"2026-10-12":["Gerard","Paul Sam","Wim","Ton","Han","Henk S"],"2026-10-13":["Rob","Yvonne","Henk N","Dick","Popko","Irma"],"2026-10-14":["Popko","Dick","Leon","Elja","Josh","Bram"],"2026-10-15":["Elja","Joost","Arnout","Jan O","Josh","Han"],"2026-10-16":["Durk-J","Frank","Jan O","","Hendrik","Gerard"],"2026-10-17":["Paul Sam","Yvonne","Sander","Arnout","Doris","Leon"],"2026-10-18":["Henk S","Bram","Paul Str","JeroenB","Pim","Tineke"],"2026-10-19":["Pim","Paul Sam","Wim","Ton","Han","Henk S"],"2026-10-20":["Rob","Yvonne","Henk N","Dick","René","Arjen"],"2026-10-21":["Popko","Dick","Leon","Elja","Josh","Bram"],"2026-10-22":["Elja","René","Arnout","Jan O","Josh","Han"],"2026-10-23":["Durk-J","Frank","Jan O","","Hendrik","Gerard"],"2026-10-24":["Paul Sam","Yvonne","Sander","Arnout","Doris","Leon"],"2026-10-25":["Henk S","Bram","Paul Str","JeroenB","Pim","Tineke"],"2026-10-26":["Gerard","Paul Sam","Wim","Ton","Han","Henk S"],"2026-10-27":["Rob","Yvonne","Henk N","Dick","Popko","Irma"],"2026-10-28":["Popko","Dick","Leon","Elja","Josh","Bram"],"2026-10-29":["Elja","René","Arnout","Jan O","Josh","Han"],"2026-10-30":["Durk-J","Frank","Jan O","","Hendrik","Gerard"],"2026-10-31":["Paul Sam","Yvonne","Sander","Arnout","Doris","Leon"],"2026-11-01":["Henk S","Bram","Paul Str","JeroenB","Pim","Tineke"],"2026-11-02":["Pim","Paul Sam","Wim","Ton","Han","Henk S"],"2026-11-03":["Rob","Yvonne","Henk N","Dick","René","Arjen"],"2026-11-04":["Popko","Dick","Leon","Elja","Josh","Bram"],"2026-11-05":["Elja","René","Arnout","Jan O","Josh","Han"],"2026-11-06":["Durk-J","Frank","Jan O","","Hendrik","Gerard"],"2026-11-07":["Paul Sam","Yvonne","Sander","Arnout","Doris","Leon"],"2026-11-08":["Henk S","Bram","Paul Str","JeroenB","Pim","Tineke"],"2026-11-09":["Gerard","Paul Sam","Wim","Ton","Han","Henk S"],"2026-11-10":["Rob","Yvonne","Henk N","Dick","Popko","Irma"],"2026-11-11":["Popko","Dick","Leon","Elja","Josh","Bram"],"2026-11-12":["Elja","René","Arnout","Jan O","Josh","Han"],"2026-11-13":["Durk-J","Frank","Jan O","","Hendrik","Gerard"],"2026-11-14":["Paul Sam","Yvonne","Sander","Arnout","Doris","Leon"],"2026-11-15":["Henk S","Bram","Paul Str","JeroenB","Pim","Tineke"],"2026-11-16":["Pim","Paul Sam","Wim","Ton","Han","Henk S"],"2026-11-17":["Rob","Yvonne","Henk N","Dick","René","Arjen"],"2026-11-18":["Popko","Dick","Leon","Elja","Josh","Bram"],"2026-11-19":["Elja","René","Arnout","Jan O","Josh","Han"],"2026-11-20":["Durk-J","Frank","Jan O","","Hendrik","Gerard"],"2026-11-21":["Paul Sam","Yvonne","Sander","Arnout","Doris","Leon"],"2026-11-22":["Henk S","Bram","Paul Str","JeroenB","Pim","Tineke"],"2026-11-23":["Gerard","Paul Sam","Wim","Ton","Han","Henk S"],"2026-11-24":["Rob","Yvonne","Henk N","Dick","Popko","Irma"],"2026-11-25":["Popko","Dick","Leon","Elja","Josh","Bram"],"2026-11-26":["Elja","René","Arnout","Jan O","Josh","Han"],"2026-11-27":["Durk-J","Frank","Jan O","","Hendrik","Gerard"],"2026-11-28":["Paul Sam","Yvonne","Sander","Arnout","Doris","Leon"],"2026-11-29":["Henk S","Bram","Paul Str","JeroenB","Pim","Tineke"],"2026-11-30":["Pim","Paul Sam","Wim","Ton","Han","Henk S"],"2026-12-01":["Rob","Yvonne","Henk N","Dick","René","Arjen"],"2026-12-02":["Popko","Dick","Leon","Elja","Josh","Bram"],"2026-12-03":["Elja","René","Arnout","Jan O","Josh","Han"],"2026-12-04":["Durk-J","Frank","Jan O","","Hendrik","Gerard"],"2026-12-05":["Paul Sam","Yvonne","Sander","Arnout","Doris","Leon"],"2026-12-06":["Henk S","Bram","Paul Str","JeroenB","Pim","Tineke"],"2026-12-07":["Gerard","Paul Sam","Wim","Ton","Han","Henk S"],"2026-12-08":["Rob","Yvonne","Henk N","Dick","Popko","Irma"],"2026-12-09":["Popko","Dick","Leon","Elja","Josh","Bram"],"2026-12-10":["Elja","René","Arnout","Jan O","Josh","Han"],"2026-12-11":["Durk-J","Frank","Jan O","","Hendrik","Gerard"],"2026-12-12":["Paul Sam","Yvonne","Sander","Arnout","Doris","Leon"],"2026-12-13":["Henk S","Bram","Paul Str","JeroenB","Pim","Tineke"],"2026-12-14":["Pim","Paul Sam","Wim","Ton","Han","Henk S"],"2026-12-15":["Rob","Yvonne","Henk N","Dick","René","Arjen"],"2026-12-16":["Popko","Dick","Leon","Elja","Josh","Bram"],"2026-12-17":["Elja","René","Arnout","Jan O","Josh","Han"],"2026-12-18":["Durk-J","Frank","Jan O","","Hendrik","Gerard"],"2026-12-19":["Paul Sam","Yvonne","Sander","Arnout","Doris","Leon"],"2026-12-20":["Henk S","Bram","Paul Str","JeroenB","Pim","Tineke"],"2026-12-21":["Gerard","Paul Sam","Wim","Ton","Han","Henk S"],"2026-12-22":["Rob","Yvonne","Henk N","Dick","Popko","Irma"],"2026-12-23":["Popko","Dick","Leon","Elja","Josh","Bram"],"2026-12-24":["Elja","René","Arnout","Jan O","Josh","Han"],"2026-12-25":["","","","","",""],"2026-12-26":["","Sander","Arnout","Doris","Leon",""],"2026-12-27":["Henk S","Bram","Paul Str","JeroenB","Pim","Tineke"],"2026-12-28":["Pim","Paul Sam","Wim","Ton","Han","Henk S"],"2026-12-29":["Rob","Yvonne","Henk N","Dick","René","Arjen"],"2026-12-30":["Popko","Dick","Leon","Elja","Josh","Bram"],"2026-12-31":["Elja","René","Arnout","Jan O","Josh","Han"]};
 
@@ -348,13 +350,27 @@ const iso = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const today0 = () => { const d=new Date(); d.setHours(0,0,0,0); return d; };
 const fromIso = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
 function monday(off){ const d=today0(); const w=(d.getDay()+6)%7; d.setDate(d.getDate()-w+off*7); return d; }
-function slotsFor(d){ const w=d.getDay(); return (w===0||w===6)?DIENSTEN.weekend:DIENSTEN.werkdag; }
+function slotsStd(d){ const w=d.getDay(); return (w===0||w===6)?DIENSTEN.weekend:DIENSTEN.werkdag; }
+function parseTijden(t){
+  return String(t||"").split(";").slice(0,3).map(x => {
+    x = x.trim(); if (!x) return null;
+    if (/^(-|x|vervalt|geen)$/i.test(x)) return "vervalt";
+    const m = x.match(/^(\d{1,2})[.:](\d{2})\s*[-–]\s*(\d{1,2})[.:](\d{2})$/);
+    return m ? {van: Number(m[1])+"."+m[2], tot: Number(m[3])+"."+m[4]} : null;
+  });
+}
+function slotsFor(d){
+  const std = slotsStd(d), t = TIJDEN[iso(d)]; if (!t) return std;
+  const a = parseTijden(t);
+  return std.map((sl, k) => a[k] === "vervalt" ? Object.assign({}, sl, {vervalt:true}) : a[k] ? Object.assign({}, sl, a[k]) : sl);
+}
+function vervalt(ds, pos){ const t = TIJDEN[ds]; return !!t && parseTijden(t)[Number(pos[0])-1] === "vervalt"; }
 function weekNr(d){ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const day=t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-day); const y=new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y)/864e5+1)/7); }
 const fmtDate = d => d.getDate()+" "+MAANDEN[d.getMonth()];
 const dagNaam = d => DAGNAMEN[d.getDay()];
 const cap = s => s[0].toUpperCase()+s.slice(1);
 function base(ds,pos){ const r=ROOSTER[ds]; return r ? r[POS.indexOf(pos)] : ""; }
-function eff(ds,pos){ const w=wijz[ds+"_"+pos]; return w ? (w.naam||"") : base(ds,pos); }
+function eff(ds,pos){ if (vervalt(ds,pos)) return ""; const w=wijz[ds+"_"+pos]; return w ? (w.naam||"") : base(ds,pos); }
 function offered(ds,pos){ const w=wijz[ds+"_"+pos]; return !!(w && w.aangeboden && w.naam); }
 function changed(ds,pos){ const w=wijz[ds+"_"+pos]; return !!(w && (w.naam||"")!==base(ds,pos)); }
 function geenVaart(ds){ const r=ROOSTER[ds]; if(!r) return null; if (GEEN_VAART[ds]) return GEEN_VAART[ds]; return r.every(x=>!x) ? "Geen vaart" : null; }
@@ -496,6 +512,7 @@ function renderWeek(){
       const t = document.createElement("div"); t.className="t";
       t.append(document.createTextNode(sl.van+" – "+sl.tot));
       const sm=document.createElement("small"); sm.textContent="Dienst "+sl.n; t.append(sm);
+      if (sl.vervalt){ row.style.opacity=".55"; const v=document.createElement("span"); v.className="name"; v.textContent="Dienst vervalt"; row.append(t, v); day.append(row); return; }
       row.append(t, posEl(ds, sl.n+"a", past), posEl(ds, sl.n+"b", past));
       day.append(row);
     });
@@ -540,6 +557,7 @@ function renderMine(){
 function renderOpen(){
   const list=$("#openlijst"); list.innerHTML=""; let n=0;
   upcomingDates().forEach(ds => POS.forEach(pos => {
+    if (vervalt(ds,pos)) return;
     const nm=eff(ds,pos);
     if (nm && !offered(ds,pos)) return;
     n++;
@@ -705,6 +723,7 @@ function mergeRooster(r){
     const v = r[ds]; if (!v || !Array.isArray(v.p)) return;
     ROOSTER[ds] = v.p.slice(0,6).map(x => x || "");
     if (v.opm) GEEN_VAART[ds] = v.opm; else delete GEEN_VAART[ds];
+    if ("tijden" in v){ if (v.tijden) TIJDEN[ds] = v.tijden; else delete TIJDEN[ds]; }
   });
   DATES.splice(0, DATES.length, ...Object.keys(ROOSTER).sort());
   const nn = [...new Set(Object.values(ROOSTER).flat().filter(Boolean))].sort((a,b)=>a.localeCompare(b,"nl"));
@@ -781,7 +800,7 @@ function maakConcept(){
   const dagen=periode(); if(!dagen) return;
   const bestaand = dagen.filter(ds=>ROOSTER[ds] && ROOSTER[ds].some(Boolean));
   concept={};
-  dagen.forEach(ds => { const b=patroonBron(ds); concept[ds]={p: b ? ROOSTER[b].slice() : ["","","","","",""], opm:""}; });
+  dagen.forEach(ds => { const b=patroonBron(ds); concept[ds]={p: b ? ROOSTER[b].slice() : ["","","","","",""], opm:"", tijden:""}; });
   mkWeek=0; renderEditor();
   toast(bestaand.length ? "Let op: "+bestaand.length+" dag(en) in deze periode hebben al een rooster; opslaan overschrijft die." : "Concept gemaakt. Controleer en pas aan, dan Opslaan.");
 }
@@ -793,11 +812,11 @@ function laadBestaand(){
     dagen=periode(); if(!dagen) return;
     toast("In die periode stond nog geen rooster. Hier is het huidige rooster vanaf vandaag.");
     concept={};
-    dagen.forEach(ds => { concept[ds]={p: ROOSTER[ds] ? ROOSTER[ds].slice() : ["","","","","",""], opm: GEEN_VAART[ds]||""}; });
+    dagen.forEach(ds => { concept[ds]={p: ROOSTER[ds] ? ROOSTER[ds].slice() : ["","","","","",""], opm: GEEN_VAART[ds]||"", tijden: TIJDEN[ds]||""}; });
     mkWeek=0; renderEditor(); return;
   }
   concept={};
-  dagen.forEach(ds => { concept[ds]={p: ROOSTER[ds] ? ROOSTER[ds].slice() : ["","","","","",""], opm: GEEN_VAART[ds]||""}; });
+  dagen.forEach(ds => { concept[ds]={p: ROOSTER[ds] ? ROOSTER[ds].slice() : ["","","","","",""], opm: GEEN_VAART[ds]||"", tijden: TIJDEN[ds]||""}; });
   mkWeek=0; renderEditor(); toast("Bestaand rooster geladen.");
 }
 function alleNamen(){ return [...new Set([...NAMEN, ...mkNieuw])].sort((a,b)=>a.localeCompare(b,"nl")); }
@@ -829,10 +848,20 @@ function renderEditor(){
     oi.style.cssText="padding:6px 10px;font-size:.85rem";
     oi.oninput=()=>{ c.opm=oi.value.trim(); };
     opm.append(oi); day.append(opm);
-    slotsFor(d).forEach(sl=>{
+    const tr=document.createElement("div"); tr.className="slot";
+    const ti=document.createElement("input"); ti.type="text"; ti.placeholder="Afwijkende tijden? bv. -;12.00-14.00;14.00-16.00"; ti.value=c.tijden||"";
+    ti.title="Per dienst gescheiden door ; (leeg = standaard, - = dienst vervalt)";
+    ti.style.cssText="padding:6px 10px;font-size:.85rem";
+    ti.onchange=()=>{ c.tijden=ti.value.trim(); renderEditor(); };
+    tr.append(ti); day.append(tr);
+    const _tOud = TIJDEN[ds]; if (c.tijden) TIJDEN[ds]=c.tijden; else delete TIJDEN[ds];
+    const _slots = slotsFor(d);
+    if (_tOud) TIJDEN[ds]=_tOud; else delete TIJDEN[ds];
+    _slots.forEach(sl=>{
       const row=document.createElement("div"); row.className="slot";
       const t=document.createElement("div"); t.className="t"; t.append(document.createTextNode(sl.van+" – "+sl.tot));
-      const sm=document.createElement("small"); sm.textContent="Dienst "+sl.n; t.append(sm); row.append(t);
+      const sm=document.createElement("small"); sm.textContent="Dienst "+sl.n+(sl.vervalt?" vervalt":""); t.append(sm); row.append(t);
+      if (sl.vervalt){ row.style.opacity=".5"; day.append(row); return; }
       ["a","b"].forEach(ab=>{
         const i=POS.indexOf(sl.n+ab);
         const wrap=document.createElement("div"); wrap.className="pos";
@@ -854,7 +883,7 @@ function renderEditor(){
     grid.append(day);
   });
   box.append(grid);
-  const open = Object.values(concept).filter(c=>!c.opm).reduce((a,c)=>a+c.p.filter(x=>!x).length,0);
+  const open = Object.values(concept).filter(c=>!c.opm).reduce((a,c)=>{ const tv=parseTijden(c.tijden); return a+c.p.filter((x,i)=>!x && tv[Math.floor(i/2)]!=="vervalt").length; },0);
   const act=document.createElement("div"); act.className="card"; act.style.marginTop="14px";
   const info=document.createElement("p"); info.className="empty"; info.style.margin="0 0 10px";
   info.textContent=Object.keys(concept).length+" dagen in concept · "+open+" open plek(ken).";
@@ -878,7 +907,7 @@ async function slaOp(){
   if (!concept || mkBusy) return;
   if (!(isBeheer && code && online)){ toast("Log in als beheerder en zorg voor verbinding."); return; }
   mkBusy=true;
-  const dagen={}; Object.keys(concept).forEach(ds=>{ dagen[ds]={p:concept[ds].p, opm:concept[ds].opm||""}; });
+  const dagen={}; Object.keys(concept).forEach(ds=>{ dagen[ds]={p:concept[ds].p, opm:concept[ds].opm||"", tijden:concept[ds].tijden||""}; });
   try{
     const r=await api({actie:"rooster", code, dagen});
     if (r.ok){ apply(r); toast("Rooster opgeslagen: "+Object.keys(dagen).length+" dagen."); concept=null; renderMaker(); }
@@ -1150,7 +1179,7 @@ renderWeek = function(){
     if (ds > t) continue;
     const rows = el.querySelectorAll(".slot");
     slotsFor(d).forEach((sl, k) => {
-      const row = rows[k]; if (!row) return;
+      const row = rows[k]; if (!row || sl.vervalt) return;
       const v = passVan(ds, sl.n);
       const box = document.createElement("div"); box.className = "pass";
       if (canAct()){

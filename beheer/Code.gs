@@ -22,7 +22,7 @@ function sheet_(naam, kop) {
   return sh;
 }
 const schippersSheet_ = () => sheet_('Schippers', ['naam', 'email', 'mail (ja/nee)']);
-const roosterSheet_ = () => sheet_('Rooster', ['datum', '1a', '1b', '2a', '2b', '3a', '3b', 'opmerking']);
+const roosterSheet_ = () => sheet_('Rooster', ['datum', '1a', '1b', '2a', '2b', '3a', '3b', 'opmerking', 'tijden']);
 const wijzSheet_ = () => sheet_(TAB_WIJZ, ['sleutel', 'naam', 'aangeboden', 'vorige', 'tijd', 'aan']);
 const berSheet_  = () => sheet_(TAB_BER,  ['id', 'tekst', 'tijd']);
 const passSheet_ = () => sheet_('Passagiers', ['dienst', 'aantal', 'ingevuld door', 'tijd']);
@@ -43,7 +43,7 @@ function lees_() {
   roosterSheet_().getDataRange().getValues().slice(1).forEach(r => {
     if (!r[0]) return;
     const ds = r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'yyyy-MM-dd') : String(r[0]).replace(/^'/, '');
-    rooster[ds] = { p: r.slice(1, 7).map(x => String(x || '')), opm: String(r[7] || '') };
+    rooster[ds] = { p: r.slice(1, 7).map(x => String(x || '')), opm: String(r[7] || ''), tijden: String(r[8] || '') };
   });
   const passagiers = {};
   passSheet_().getDataRange().getValues().slice(1).forEach(r => { if (r[0] !== '' && r[1] !== '') passagiers[String(r[0])] = Number(r[1]); });
@@ -61,7 +61,24 @@ function dienstTekst_(key) {
   const weekend = dt.getDay() === 0 || dt.getDay() === 6;
   const tijden = weekend ? ['9.00–12.00', '12.00–15.00', '15.00–18.00'] : ['7.30–11.00', '11.00–14.30', '14.30–18.00'];
   const n = Number(pos[0]);
+  const afw = String(afwijkendeTijden_()[ds] || '').split(';')[n - 1];   // bv. "12.00-14.00"
+  const mt = afw && afw.trim().match(/^(\d{1,2})[.:](\d{2})\s*[-–]\s*(\d{1,2})[.:](\d{2})$/);
+  if (mt) tijden[n - 1] = Number(mt[1]) + '.' + mt[2] + '–' + Number(mt[3]) + '.' + mt[4];
   return DAGEN_[dt.getDay()] + ' ' + d + ' ' + MAANDEN_[m - 1] + ', dienst ' + n + ' (' + tijden[n - 1] + ')';
+}
+// Afwijkende diensttijden uit kolom I (tijden) van tab Rooster, één keer per uitvoering gelezen
+let _afw = null;
+function afwijkendeTijden_() {
+  if (_afw) return _afw;
+  _afw = {};
+  try {
+    const tz = Session.getScriptTimeZone();
+    roosterSheet_().getDataRange().getValues().slice(1).forEach(r => {
+      if (!r[0] || !r[8]) return;
+      _afw[r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'yyyy-MM-dd') : String(r[0]).replace(/^'/, '')] = String(r[8]);
+    });
+  } catch (e) {}
+  return _afw;
 }
 function adresVan_(naam) {
   const norm = v => String(v || '').trim().toLowerCase();
@@ -349,10 +366,12 @@ function doPost(e) {
         const d = dagen[ds] || {};
         const p = (Array.isArray(d.p) ? d.p : []).slice(0, 6).map(x => String(x || '').slice(0, 40));
         while (p.length < 6) p.push('');
-        const rij = [ds].concat(p, [String(d.opm || '').slice(0, 80)]);
-        if (idx[ds]) sh.getRange(idx[ds], 1, 1, 8).setValues([rij]); else nieuw.push(rij);
+        const rij = [ds].concat(p, [String(d.opm || '').slice(0, 80), String(d.tijden || '').slice(0, 80)]);
+        if (!('tijden' in d) && idx[ds]) rij[8] = String(rows[idx[ds] - 1][8] || '');   // oude pagina: tijden laten staan
+        if (idx[ds]) sh.getRange(idx[ds], 1, 1, 9).setValues([rij]); else nieuw.push(rij);
       });
-      if (nieuw.length) sh.getRange(sh.getLastRow() + 1, 1, nieuw.length, 8).setValues(nieuw);
+      if (nieuw.length) sh.getRange(sh.getLastRow() + 1, 1, nieuw.length, 9).setValues(nieuw);
+      if (!sh.getRange(1, 9).getValue()) sh.getRange(1, 9).setValue('tijden');
       const ds_ = Object.keys(dagen).sort();
       if (ds_.length) log_('', 'Rooster bijgewerkt via beheer: ' + ds_.length + ' dag(en), ' + ds_[0] + ' t/m ' + ds_[ds_.length - 1]);
       return json_(lees_());
