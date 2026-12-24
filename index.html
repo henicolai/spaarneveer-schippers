@@ -351,8 +351,24 @@ const today0 = () => { const d=new Date(); d.setHours(0,0,0,0); return d; };
 const fromIso = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
 function monday(off){ const d=today0(); const w=(d.getDay()+6)%7; d.setDate(d.getDate()-w+off*7); return d; }
 function slotsStd(d){ const w=d.getDay(); return (w===0||w===6)?DIENSTEN.weekend:DIENSTEN.werkdag; }
+// Maakt van vrije invoer de vaste vorm "dienst1;dienst2;dienst3".
+// Zonder puntkomma's: 3 tijdvakken = dienst 1-3; 2 tijdvakken = dienst 1 vervalt, dienst 2 en 3.
+function normTijden(t){
+  t = String(t||"").trim();
+  if (!t || t.indexOf(";") >= 0) return t;
+  const rs = [...t.matchAll(/(\d{1,2})[.:](\d{2})\s*[-–]\s*(\d{1,2})[.:](\d{2})/g)].map(m => Number(m[1])+"."+m[2]+"-"+Number(m[3])+"."+m[4]);
+  if (rs.length === 3) return rs.join(";");
+  if (rs.length === 2) return "-;" + rs.join(";");
+  return t;
+}
+function tijdenUitleg(t){
+  if (!t) return "";
+  const a = parseTijden(t);
+  if (a.every(x => x === null)) return "Niet begrepen. Voorbeeld: -;12.00-14.00;14.00-16.00";
+  return a.map((x, k) => "Dienst " + (k+1) + ": " + (x === "vervalt" ? "vervalt" : x ? x.van + "–" + x.tot : "standaard")).join(" · ");
+}
 function parseTijden(t){
-  return String(t||"").split(";").slice(0,3).map(x => {
+  return normTijden(t).split(";").slice(0,3).map(x => {
     x = x.trim(); if (!x) return null;
     if (/^(-|x|vervalt|geen)$/i.test(x)) return "vervalt";
     const m = x.match(/^(\d{1,2})[.:](\d{2})\s*[-–]\s*(\d{1,2})[.:](\d{2})$/);
@@ -852,8 +868,9 @@ function renderEditor(){
     const ti=document.createElement("input"); ti.type="text"; ti.placeholder="Afwijkende tijden? bv. -;12.00-14.00;14.00-16.00"; ti.value=c.tijden||"";
     ti.title="Per dienst gescheiden door ; (leeg = standaard, - = dienst vervalt)";
     ti.style.cssText="padding:6px 10px;font-size:.85rem";
-    ti.onchange=()=>{ c.tijden=ti.value.trim(); renderEditor(); };
+    ti.onchange=()=>{ c.tijden=normTijden(ti.value); renderEditor(); };
     tr.append(ti); day.append(tr);
+    if (c.tijden){ const uit=document.createElement("div"); uit.className="slot"; uit.style.cssText="font-size:.8rem;color:var(--muted)"; uit.textContent=tijdenUitleg(c.tijden); day.append(uit); }
     const _tOud = TIJDEN[ds]; if (c.tijden) TIJDEN[ds]=c.tijden; else delete TIJDEN[ds];
     const _slots = slotsFor(d);
     if (_tOud) TIJDEN[ds]=_tOud; else delete TIJDEN[ds];
@@ -907,7 +924,7 @@ async function slaOp(){
   if (!concept || mkBusy) return;
   if (!(isBeheer && code && online)){ toast("Log in als beheerder en zorg voor verbinding."); return; }
   mkBusy=true;
-  const dagen={}; Object.keys(concept).forEach(ds=>{ dagen[ds]={p:concept[ds].p, opm:concept[ds].opm||"", tijden:concept[ds].tijden||""}; });
+  const dagen={}; Object.keys(concept).forEach(ds=>{ dagen[ds]={p:concept[ds].p, opm:concept[ds].opm||"", tijden:normTijden(concept[ds].tijden)}; });
   try{
     const r=await api({actie:"rooster", code, dagen});
     if (r.ok){ apply(r); toast("Rooster opgeslagen: "+Object.keys(dagen).length+" dagen."); concept=null; renderMaker(); }
